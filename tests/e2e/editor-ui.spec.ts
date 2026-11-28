@@ -82,6 +82,36 @@ test('desktop paper, tools and scrolling inspector occupy separate columns', asy
   expect((await readBook(page, 'desktop-ui'))?.collage?.items).toHaveLength(1);
 });
 
+test('short desktop keeps the open inspector and paper separate without rewriting canvas data', async ({ page }) => {
+  const collage = { width: 2133, height: 1600, items: [
+    { id: 'edge-text', kind: 'text' as const, x: 1850, y: 350, width: 240, height: 120, rotation: 0, text: '纸面右侧', style: { fontSize: 48 } },
+  ] };
+  await page.setViewportSize({ width: 1024, height: 500 });
+  await seedBooks(page, [seedBook('short-ui', '短窗口', 'nanjing', { collage })]);
+  await page.goto('/#/book/short-ui?mode=collage');
+  const canvas = page.getByRole('region', { name: '拼贴画布', exact: true });
+  const inspector = page.locator('aside[aria-label="图层与属性"]');
+  await expect(canvas).toBeVisible();
+  await expect(inspector).toBeVisible();
+  for (const size of [{ width: 1024, height: 500 }, { width: 919, height: 500 }, { width: 1280, height: 480 }]) {
+    await page.setViewportSize(size);
+    await expect.poll(async () => {
+      const [paper, panel] = await Promise.all([box(canvas), box(inspector)]);
+      return panel.x - paper.x - paper.width;
+    }).toBeGreaterThanOrEqual(11);
+    const paper = await box(canvas);
+    await page.getByRole('toolbar', { name: '素材工具', exact: true }).getByRole('button', { name: '照片', exact: true }).click();
+    const materialPanel = page.getByRole('region', { name: '照片面板', exact: true });
+    await expect(materialPanel).toBeVisible();
+    await expectPaperUnchanged(canvas, paper);
+    expect(paper.x + paper.width).toBeLessThan((await box(materialPanel)).x);
+    await page.getByRole('button', { name: '收起素材面板', exact: true }).click();
+    await page.getByRole('button', { name: '图层与属性', exact: true }).click();
+    await expect(inspector).toBeVisible();
+    expect((await readBook(page, 'short-ui'))?.collage).toEqual(collage);
+  }
+});
+
 test('both editors share the map shell while other pages keep their background', async ({ page }) => {
   await seedBooks(page, [seedBook('background-ui', '背景检查')]);
   const background = () => page.locator('[class*="bgCollage"]').evaluate(el => getComputedStyle(el).backgroundImage);
