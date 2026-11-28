@@ -47,13 +47,9 @@ export const sections: SectionMeta[] = [
   {
     id: 'account',
     label: '我的',
-    lede: '账号与云端存档都还没上线，现在写的手账只留在这台设备上。',
-    ready: false,
-    items: [
-      { title: '我的手账架', note: '登录后把每本手账存到云端，换台电脑接着写。' },
-      { title: '贴纸册', note: '收集用过的文化贴纸，按城市归类。' },
-      { title: '收藏与分享', note: '把某一页生成一张可以发出去的明信片。' },
-    ],
+    lede: '你的旅行护照：档案、邮票、手账、计划与成就，都收在这一页。',
+    ready: true,
+    items: [],
   },
 ];
 

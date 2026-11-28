@@ -215,6 +215,7 @@ interface PlanItem { id; title; time?: LocalTime; note? }
 ### 5.1 手账
 
 ```ts
+listBooks(): Promise<TravelBook[]>          // V1-12 新增：全部手账，按最近更新降序
 listBooksByCity(cityId: string): Promise<TravelBook[]>
 listBooksByPlan(planId: string): Promise<TravelBook[]>
 createBook(cityId: string, title: string, planId?: string): Promise<TravelBook>
@@ -459,6 +460,13 @@ npm run test:e2e                  # 先构建再跑生产预览
 - 手账壳从同城行程列表选择计划。页面按关系操作和保存队列各自提交的字段合并结果，Journal 和 Collage 的保存基准仍由各自的保存成功结果推进。
 - 行程详情通过 `listBooksByPlan` 读关联手账，打开同一 `bookId` 的模式选择页。计划删除或移除城市继续在计划仓储事务内清理受影响的手账关系。
 - 邮票册查询参数 `cityId` 打开册内对应书架。城市门户、城市计划页都链接到同城书架，书架可返回门户或打开同城计划。明信片的主按钮也进入对应书架。
+
+### V1-12 · 我的旅行档案
+
+- 个人档案存储独立于 Dexie 业务库：版本化 localStorage 方案（`travel-atlas-book:profile:v1`，`schemaVersion: 1`），保存昵称、签名、旅行者编号、建档时间与压缩后的头像 data URL（源文件 ≤ 2 MB、JPEG/PNG/WebP、入库最长边 256px）。读取对脏数据宽容（回退默认档案），写入校验失败不落盘；未来接账号/云同步时整包迁移。
+- 档案页统计全部由原始记录派生（`src/data/archive`）：手账总数按 books 记录数计（同一本手账两种模式不重复计数），Journal/Collage 创作数只统计非空内容；已收藏城市只统计静态邮票目录内、六城范围内的收藏。不新增数据表、不复制业务数据。
+- 旅行成就（六枚勋章）由统计实时计算，不记录历史解锁；内容删除后按当前数据重新计算，勋章定义固定于 `src/data/archive/achievements.ts`。
+- 手账仓储新增只读方法 `listBooks()`（全量、按最近更新降序），为个人档案等汇总场景提供入口；不改 Schema、不动既有写路径。
 
 ## 12. 已知问题与风险
 

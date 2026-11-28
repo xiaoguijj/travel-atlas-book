@@ -1,0 +1,23 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  padding-bottom: 30px;
+}
+
+.pageHead {
+  text-align: center;
+}
+
+.pageTitle {
+  font-size: 34px;
+  color: var(--tab-cream);
+  letter-spacing: 0.06em;
+}
+
+.pageLede {
+  margin: 8px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: rgb(247 240 227 / 0.65);
+}

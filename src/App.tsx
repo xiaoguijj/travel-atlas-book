@@ -5,6 +5,7 @@ import { usesInnerLayout } from './config/innerLayout';
 import { BOOK_ROUTE_SEGMENT } from './config/routes';
 import { BookPage } from './pages/BookPage';
 import { CityPage } from './pages/CityPage';
+import { AccountPage } from './pages/account/AccountPage';
 import { HomePage } from './pages/HomePage';
 import { SectionPage } from './pages/SectionPage';
 import { StampBookPage, StampsAliasPage } from './pages/StampBookPage';
@@ -48,9 +49,10 @@ const routes: RouteObject[] = [
     element: <Shell />,
     children: [
       { index: true, element: <HomePage /> },
-      // 邮票册与愿望地图使用各自的页面，动态栏目承接其余入口。
+      // 邮票册、愿望地图与我的档案使用各自的页面，动态栏目承接其余入口。
       { path: 'section/journals', element: <StampBookPage /> },
       { path: 'section/plans', element: <WishMapPage /> },
+      { path: 'section/account', element: <AccountPage /> },
       { path: 'section/:sectionId', element: <SectionPage /> },
       { path: 'city/:cityId', element: <CityPage /> },
       { path: BOOK_ROUTE_SEGMENT, element: <BookPage /> },
