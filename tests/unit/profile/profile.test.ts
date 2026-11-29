@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createProfileRepository,
+  loadProfile,
   MAX_AVATAR_SOURCE_BYTES,
   PROFILE_STORAGE_KEY,
   type ProfileRepository,
@@ -236,5 +237,33 @@ describe('traveler profile repository', () => {
     const profile = await createProfileRepository(readonlyStorage).loadProfile();
     expect(profile.nickname).toBe('旅途记录者');
     expect(profile.travelerNo).toMatch(/^TAB-[0-9A-Z]{8}$/);
+  });
+
+  it('turns a SecurityError from the localStorage getter into a rejected loadProfile', async () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('存储访问被拒绝', 'SecurityError');
+      },
+    });
+    try {
+      // defaultRepository 初始化产生的同步异常必须变成 Promise rejection，
+      // 由页面数据装配的 catch 接管，而不是在调用点同步炸开。
+      let threwSynchronously = false;
+      let promise: Promise<unknown>;
+      try {
+        promise = loadProfile();
+      } catch {
+        threwSynchronously = true;
+      }
+      expect(threwSynchronously).toBe(false);
+      const error = await promise!.catch((caught) => caught);
+      expect(isDataError(error)).toBe(true);
+      expect((error as DataError).code).toBe('STORAGE_WRITE_FAILED');
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'localStorage', original);
+      else delete (globalThis as Record<string, unknown>).localStorage;
+    }
   });
 });

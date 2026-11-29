@@ -208,9 +208,12 @@ export function createProfileRepository(
 }
 
 // localStorage 只在调用时解析（node 测试环境没有它），避免模块导入即抛错。
+// 代理必须是 async 函数：defaultProfileStorage()（如 localStorage getter 抛
+// SecurityError）产生的同步异常要转成 Promise rejection，由页面数据装配的
+// catch 统一接管，而不是在调用点同步炸开。
 const defaultRepository: ProfileRepository = {
-  loadProfile: (...args) => createProfileRepository().loadProfile(...args),
-  saveProfile: (...args) => createProfileRepository().saveProfile(...args),
+  loadProfile: async (...args) => createProfileRepository().loadProfile(...args),
+  saveProfile: async (...args) => createProfileRepository().saveProfile(...args),
 };
 
 export const loadProfile = defaultRepository.loadProfile;
