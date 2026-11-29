@@ -1,4 +1,5 @@
 import { Outlet, RouterProvider, createHashRouter, useLocation, type RouteObject } from 'react-router-dom';
+import { lazy } from 'react';
 import { SiteHeader } from './components/layout/SiteHeader';
 import { heroLayoutQuery, heroLayoutSupported } from './config/hero';
 import { usesInnerLayout } from './config/innerLayout';
@@ -15,6 +16,10 @@ import { PlanNewPage } from './pages/plans/PlanNewPage';
 import { WishMapPage } from './pages/plans/WishMapPage';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import styles from './App.module.css';
+
+const InspirationPage = lazy(() =>
+  import('./pages/inspiration/InspirationPage').then((module) => ({ default: module.InspirationPage })),
+);
 
 /**
  * 首页用参考图舞台时不挂顶部导航 —— 画上的缎带就是导航，再来一条就是重复导航；
@@ -51,6 +56,7 @@ const routes: RouteObject[] = [
       { index: true, element: <HomePage /> },
       // 邮票册、愿望地图与我的档案使用各自的页面，动态栏目承接其余入口。
       { path: 'section/journals', element: <StampBookPage /> },
+      { path: 'section/inspiration', element: <InspirationPage /> },
       { path: 'section/plans', element: <WishMapPage /> },
       { path: 'section/account', element: <AccountPage /> },
       { path: 'section/:sectionId', element: <SectionPage /> },

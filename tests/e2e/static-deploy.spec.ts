@@ -35,6 +35,10 @@ test('the same dist works at the origin root with hash deep links and local imag
   await page.goto(`${ROOT_ORIGIN}/#/section/plans`);
   await expect(page.getByRole('heading', { name: '中国愿望地图' })).toBeVisible();
 
+  await page.goto(`${ROOT_ORIGIN}/#/section/inspiration`);
+  await expect(page.getByRole('heading', { name: '精选创作' })).toBeVisible();
+  await expect(page.locator('[data-work-id]')).toHaveCount(12);
+
   expect(assets.failures).toEqual([]);
 });
 
@@ -55,6 +59,15 @@ test('the same dist also works under a fixed subpath without rewrites', async ({
 
   await page.goto(`${SUBPATH}/#/plan/new?cityId=nanjing`);
   await expect(page.getByRole('heading', { name: '从南京出发' })).toBeVisible();
+
+  await page.goto(`${SUBPATH}/#/section/inspiration`);
+  await expect(page.getByRole('heading', { name: '精选创作' })).toBeVisible();
+  await expect(page.locator('[data-work-id]')).toHaveCount(12);
+  const inspirationImg = page.locator('[data-work-id="beijing-journal"] [data-work-artwork] img');
+  await expect(inspirationImg).toBeVisible();
+  await expect
+    .poll(() => inspirationImg.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
 
   await page.goto(`${SUBPATH}/#/plan/missing`);
   await expect(page.getByRole('heading', { name: '没有这趟行程' })).toBeVisible();

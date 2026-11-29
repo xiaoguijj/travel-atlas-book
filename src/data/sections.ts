@@ -29,13 +29,9 @@ export const sections: SectionMeta[] = [
   {
     id: 'inspiration',
     label: '灵感发现',
-    lede: '还没出发的时候，先看看别人走过的航线。',
-    ready: false,
-    items: [
-      { title: '城市图鉴', note: '每座城市的手绘建筑与小吃图谱，配上真实坐标。' },
-      { title: '航线故事', note: '把散点连成一条线：为什么这一年，有人从南京绕到里斯本。' },
-      { title: '读者精选', note: '别人贴歪了的贴纸、写糊了的字迹，都会出现在这里。' },
-    ],
+    lede: '每一段旅程，都始于一个灵感。看看六座城市的创作示例。',
+    ready: true,
+    items: [],
   },
   {
     id: 'plans',

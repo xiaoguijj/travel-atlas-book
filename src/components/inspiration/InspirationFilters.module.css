@@ -1,0 +1,96 @@
+/* 复古标签/票据式筛选栏。 */
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid rgb(232 217 184 / 0.3);
+  border-radius: 4px;
+  background: rgb(24 43 54 / 0.5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.groupLabel {
+  flex: none;
+  font-family: var(--tab-font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.24em;
+  color: var(--tab-brass);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chip,
+.favoriteChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border: 1px dashed rgb(232 217 184 / 0.4);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--tab-cream);
+  font-family: var(--tab-font-ui);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.chip:hover,
+.favoriteChip:hover {
+  border-color: var(--tab-brass);
+  color: var(--tab-old-paper);
+}
+
+.chipOn {
+  border-style: solid;
+  border-color: var(--tab-terracotta);
+  background: rgb(169 108 80 / 0.24);
+  color: var(--tab-cream);
+}
+
+/* 盖了邮戳的选中态 */
+.chipOn::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgb(247 240 227 / 0.7);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2.4px rgb(247 240 227 / 0.22);
+}
+
+.favoriteChip {
+  border-style: solid;
+  border-color: rgb(232 217 184 / 0.34);
+}
+
+.favoriteChipOn {
+  border-color: var(--tab-terracotta);
+  background: rgb(169 108 80 / 0.24);
+  color: var(--tab-cream);
+}
+
+.heart {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.favoriteChipOn .heart {
+  fill: var(--tab-terracotta);
+  stroke: var(--tab-terracotta);
+}
