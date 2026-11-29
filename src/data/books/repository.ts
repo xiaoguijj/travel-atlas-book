@@ -27,6 +27,8 @@ export interface BookRepositoryOptions {
 }
 
 export interface BookRepository {
+  /** 全部手账（含所有城市），按最近更新降序；个人档案等汇总场景使用。 */
+  listBooks(): Promise<TravelBook[]>;
   listBooksByCity(cityId: string): Promise<TravelBook[]>;
   listBooksByPlan(planId: string): Promise<TravelBook[]>;
   createBook(cityId: string, title: string, planId?: string): Promise<TravelBook>;
@@ -102,6 +104,15 @@ export function createBookRepository(
   }
 
   return {
+    async listBooks() {
+      try {
+        const books = await database.books.toArray();
+        return sortByRecentlyUpdated(books);
+      } catch (error) {
+        throw toDataError(error, 'DATABASE_UNAVAILABLE', '读取手账列表失败');
+      }
+    },
+
     async listBooksByCity(cityId) {
       try {
         requireCity(cityId);
@@ -262,6 +273,7 @@ export function createBookRepository(
 
 const defaultRepository = createBookRepository(defaultDatabase);
 
+export const listBooks = defaultRepository.listBooks;
 export const listBooksByCity = defaultRepository.listBooksByCity;
 export const listBooksByPlan = defaultRepository.listBooksByPlan;
 export const createBook = defaultRepository.createBook;

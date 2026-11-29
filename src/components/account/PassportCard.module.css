@@ -1,0 +1,307 @@
+.passport {
+  margin: 0;
+}
+
+.passportPaper {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 18% 0%, rgb(176 141 87 / 0.12), transparent 55%),
+    var(--tab-cream);
+  border: 1px solid var(--tab-brass);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 4px var(--tab-cream),
+    inset 0 0 0 5px rgb(176 141 87 / 0.55),
+    0 14px 34px rgb(0 0 0 / 0.3);
+  padding: 26px 30px 24px;
+  color: var(--tab-ink);
+}
+
+.passportHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px dashed var(--tab-brass);
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+
+.passportKicker {
+  margin: 0;
+  font-family: var(--tab-font-display);
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  color: var(--tab-terracotta-deep);
+}
+
+.editStamp {
+  flex: none;
+  border: 2px solid var(--tab-terracotta);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tab-terracotta-deep);
+  font-family: var(--tab-font-display);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  padding: 6px 16px;
+  cursor: pointer;
+  transform: rotate(-2deg);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.editStamp:hover {
+  background: var(--tab-terracotta);
+  color: var(--tab-cream);
+}
+
+.passportBody {
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+}
+
+.avatarWrap {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 3px double var(--tab-brass);
+  background: var(--tab-old-paper);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.defaultAvatar {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.defaultAvatarRing {
+  fill: var(--tab-old-paper);
+  stroke: var(--tab-brass);
+  stroke-width: 1.4;
+}
+
+.defaultAvatarInner {
+  fill: none;
+  stroke: var(--tab-brass);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 3;
+}
+
+.defaultAvatarNeedle {
+  fill: var(--tab-terracotta);
+}
+
+.defaultAvatarNeedleBack {
+  fill: var(--tab-sage);
+}
+
+.defaultAvatarPivot {
+  fill: var(--tab-cream);
+  stroke: var(--tab-brass);
+  stroke-width: 1;
+}
+
+.fields {
+  min-width: 0;
+  flex: 1;
+}
+
+.nickname {
+  margin: 0;
+  font-family: var(--tab-font-display);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--tab-ink);
+  line-height: 1.2;
+}
+
+.signature {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--tab-ink-soft);
+  font-style: italic;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin: 16px 0 0;
+}
+
+.meta div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.meta dt {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--tab-terracotta-deep);
+}
+
+.meta dd {
+  margin: 0;
+  font-family: var(--tab-font-ui);
+  font-size: 14px;
+  color: var(--tab-ink);
+}
+
+.localNote {
+  flex: none;
+  align-self: stretch;
+  writing-mode: vertical-rl;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  color: rgb(75 93 102 / 0.7);
+  border-left: 1px dashed var(--tab-brass);
+  padding-left: 10px;
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editRow {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.avatarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldLabel {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--tab-terracotta-deep);
+}
+
+.input,
+.textarea {
+  font: inherit;
+  color: var(--tab-ink);
+  background: rgb(247 240 227 / 0.75);
+  border: 1px solid var(--tab-seam);
+  border-radius: 3px;
+  padding: 8px 12px;
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--tab-brass);
+  outline-offset: 1px;
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 56px;
+}
+
+.fieldHint {
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--tab-ink-soft);
+}
+
+.formError,
+.loadError {
+  margin: 0;
+  font-size: 14px;
+  color: var(--tab-terracotta-deep);
+}
+
+.formError::before,
+.loadError::before {
+  content: '※ ';
+}
+
+.formActions {
+  display: flex;
+  gap: 12px;
+}
+
+.primaryButton,
+.ghostButton {
+  font: inherit;
+  font-size: 14px;
+  border-radius: 3px;
+  padding: 8px 20px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.primaryButton {
+  border: 1px solid var(--tab-terracotta-deep);
+  background: var(--tab-terracotta);
+  color: var(--tab-cream);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--tab-terracotta-deep);
+}
+
+.ghostButton {
+  border: 1px solid var(--tab-brass);
+  background: transparent;
+  color: var(--tab-ink);
+}
+
+.ghostButton:hover:not(:disabled) {
+  background: rgb(176 141 87 / 0.16);
+}
+
+.primaryButton:disabled,
+.ghostButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 720px) {
+  .passportBody {
+    flex-wrap: wrap;
+  }
+
+  .localNote {
+    writing-mode: horizontal-tb;
+    border-left: none;
+    border-top: 1px dashed var(--tab-brass);
+    padding: 8px 0 0;
+    width: 100%;
+  }
+}

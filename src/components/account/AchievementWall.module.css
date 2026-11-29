@@ -1,0 +1,124 @@
+.wall {
+  color: var(--tab-cream);
+}
+
+.head {
+  margin-bottom: 14px;
+}
+
+.title {
+  font-size: 22px;
+  color: var(--tab-cream);
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: rgb(247 240 227 / 0.72);
+}
+
+.medals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+}
+
+.medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  background: rgb(24 43 54 / 0.45);
+  border: 1px solid rgb(176 141 87 / 0.4);
+  border-radius: 4px;
+  padding: 18px 10px 14px;
+}
+
+.seal {
+  width: 72px;
+  height: 72px;
+  display: block;
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.sealSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sealOuter {
+  fill: none;
+  stroke: var(--tab-brass);
+  stroke-width: 2.4;
+  stroke-dasharray: 4 3;
+}
+
+.sealInner {
+  fill: none;
+  stroke: var(--tab-brass);
+  stroke-width: 1.6;
+}
+
+.sealStar {
+  fill: var(--tab-brass);
+  opacity: 0.7;
+}
+
+.medalUnlocked .seal {
+  filter: none;
+  opacity: 1;
+  transform: rotate(-8deg);
+}
+
+.medalUnlocked .sealOuter {
+  stroke: var(--tab-terracotta);
+  stroke-dasharray: none;
+}
+
+.medalUnlocked .sealInner {
+  stroke: var(--tab-brass);
+}
+
+.medalUnlocked .sealStar {
+  fill: var(--tab-terracotta);
+  opacity: 1;
+}
+
+.medalTitle {
+  font-family: var(--tab-font-display);
+  font-size: 16px;
+  color: var(--tab-old-paper);
+}
+
+.medalUnlocked .medalTitle {
+  color: var(--tab-cream);
+}
+
+.medalCondition {
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgb(247 240 227 / 0.6);
+}
+
+.medalUnlocked .medalCondition {
+  color: var(--tab-brass);
+  letter-spacing: 0.2em;
+}
+
+@media (max-width: 1080px) {
+  .medals {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .medals {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

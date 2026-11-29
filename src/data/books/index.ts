@@ -5,6 +5,7 @@ export {
   copyJournalDraft,
   getBook,
   linkBookToPlan,
+  listBooks,
   listBooksByCity,
   listBooksByPlan,
   renameBook,
