@@ -66,9 +66,13 @@ export function computeFitPaperSize(bounds: CollageViewportBounds): PaperDisplay
 
   // 桌面三栏布局下，左右工具轨与属性栏已由页面留白让出（见 CollageView.module.css 的桌面媒体块），
   // 缩放条也移进了右栏，工作区内只剩顶部选中栏浮层；纵向留白只需容纳选中栏与内边距。
-  const horizontalReserve = 32;
+  // 短桌面窗口不使用三栏留白，属性栏仍在右侧浮动。纸面居中，因此左右各预留
+  // 当前属性栏宽度、既有的 14px 右边距与 12px 间隙；面板开关不改变纸张位置或大小。
+  const shortDesktop = windowHeight <= 500;
+  const inspectorWidth = windowWidth <= 1180 ? 286 : 306;
+  const horizontalReserve = shortDesktop ? 2 * (inspectorWidth + 14 + 12) : 32;
   const verticalReserve = 62;
-  const maxWidth = Math.min(1120, Math.max(320, workspaceWidth - horizontalReserve));
+  const maxWidth = Math.min(1120, Math.max(shortDesktop ? 1 : 320, workspaceWidth - horizontalReserve));
   const maxHeight = Math.max(240, workspaceHeight - verticalReserve);
   const widthByHeight = maxHeight * COLLAGE_ASPECT_RATIO;
   const minWidth = Math.min(maxWidth, 320);

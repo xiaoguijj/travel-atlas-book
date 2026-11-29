@@ -256,6 +256,19 @@ function AtlasMediaView(props: NodeViewProps) {
 
   useEffect(() => () => handlers.end(), [handlers]);
 
+  useEffect(() => {
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      const next = draftRef.current;
+      const { stored } = latest.current;
+      // 活动手势尚未写入正文保存队列，也必须提醒；保持松手提交、取消还原的原有规则。
+      if (!gesture.current || !next || (next.rotation === stored.rotation && next.lines === stored.lines)) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => window.removeEventListener('beforeunload', beforeUnload);
+  }, []);
+
   function begin(event: ReactPointerEvent<HTMLElement>, next: Gesture) {
     if (gesture.current || (event.pointerType === 'mouse' && event.button !== 0)) return;
     // 不让这次按下顺带把正文的光标、选区抢走
@@ -404,16 +417,6 @@ function AtlasMediaView(props: NodeViewProps) {
       ) : (
         <p className={styles.placeholder}>{placeholderCopy(state, assetId)}</p>
       )}
-      {isPhoto ? (
-        <input
-          className={styles.caption}
-          value={caption}
-          onChange={(event) => props.updateAttributes({ caption: event.target.value })}
-          placeholder="给这一格写一句说明（可以不填）"
-          aria-label="素材说明"
-          maxLength={60}
-        />
-      ) : null}
       {!src ? (
         <button
           type="button"
