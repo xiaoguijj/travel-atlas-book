@@ -74,6 +74,16 @@ describe('collage landscape canvas layout, zoom and legacy compatibility', () =>
     expect(landscapePhone.width).toBeGreaterThanOrEqual(280);
   });
 
+  it('fits short desktop paper beside the existing overlay inspector', () => {
+    for (const windowWidth of [901, 919, 1024, 1180, 1280]) {
+      const fit = computeFitPaperSize({ workspaceWidth: windowWidth, workspaceHeight: 401, windowWidth, windowHeight: 500 });
+      const inspectorLeft = windowWidth - 14 - (windowWidth <= 1180 ? 286 : 306);
+      expect((windowWidth + fit.width) / 2).toBeLessThanOrEqual(inspectorLeft - 12);
+      expect(fit.width).toBeGreaterThan(0);
+      expect(fit.width / fit.height).toBeCloseTo(4 / 3, 2);
+    }
+  });
+
   it('steps and formats zoom levels cleanly within bounds', () => {
     expect(stepZoomIn(1)).toBe(1.1);
     expect(stepZoomIn(1.1)).toBe(1.25);
