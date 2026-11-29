@@ -93,13 +93,24 @@ test('short desktop keeps the open inspector and paper separate without rewritin
   const inspector = page.locator('aside[aria-label="图层与属性"]');
   await expect(canvas).toBeVisible();
   await expect(inspector).toBeVisible();
-  for (const size of [{ width: 1024, height: 500 }, { width: 919, height: 500 }, { width: 1280, height: 480 }]) {
+  const sizes = [{ width: 1024, height: 500 }, { width: 919, height: 500 }, { width: 1280, height: 480 }];
+  let previousPaperWidth = (await box(canvas)).width;
+  let previousSize = sizes[0];
+  for (const size of sizes) {
     await page.setViewportSize(size);
+    // 纸张宽度由 JS 适配链（resize → fitSize → 内联宽度）驱动，慢机器上会滞后于
+    // 纯 CSS 定位的属性栏。只等 gap 会把过渡中间态当成基线（CI 上曾测出 130px 漂移），
+    // 因此视口变化时先等宽度离开上一视口的值、确认适配链跑完，再量取基线。
+    if (size.width !== previousSize.width || size.height !== previousSize.height) {
+      await expect.poll(async () => (await box(canvas)).width).not.toBe(previousPaperWidth);
+    }
     await expect.poll(async () => {
       const [paper, panel] = await Promise.all([box(canvas), box(inspector)]);
       return panel.x - paper.x - paper.width;
     }).toBeGreaterThanOrEqual(11);
     const paper = await box(canvas);
+    previousPaperWidth = paper.width;
+    previousSize = size;
     await page.getByRole('toolbar', { name: '素材工具', exact: true }).getByRole('button', { name: '照片', exact: true }).click();
     const materialPanel = page.getByRole('region', { name: '照片面板', exact: true });
     await expect(materialPanel).toBeVisible();

@@ -89,9 +89,12 @@ test.describe('我的旅行档案 · 个人资料', () => {
     await page.getByLabel('选择头像图片').setInputFiles('tests/fixtures/atlas-sample.png');
     await page.getByRole('button', { name: '保存档案' }).click();
 
-    await expect(page.getByAltText('旅行者头像')).toBeVisible();
+    // exact 匹配：编辑态的预览图 alt 是「旅行者头像预览」，不能算数；
+    // 必须等到表单关闭、展示视图渲染出真正的头像（即保存完成）再刷新，
+    // 否则会打断仍在压缩中的异步保存。
+    await expect(page.getByAltText('旅行者头像', { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByAltText('旅行者头像')).toBeVisible();
+    await expect(page.getByAltText('旅行者头像', { exact: true })).toBeVisible();
   });
 });
 

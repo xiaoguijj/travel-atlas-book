@@ -42,8 +42,11 @@ export function PassportCard({ profile, error, onSave }: PassportCardProps) {
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [validating, setValidating] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // 每次选择/移除/取消/重开编辑都递增；过期的校验结果不得覆盖更新的选择。
+  const selectionEpochRef = useRef(0);
 
   useEffect(() => {
     if (!pendingAvatar) {
@@ -56,6 +59,8 @@ export function PassportCard({ profile, error, onSave }: PassportCardProps) {
   }, [pendingAvatar]);
 
   const startEdit = () => {
+    selectionEpochRef.current += 1;
+    setValidating(false);
     setNickname(profile?.nickname ?? '');
     setSignature(profile?.signature ?? '');
     setPendingAvatar(null);
@@ -65,6 +70,8 @@ export function PassportCard({ profile, error, onSave }: PassportCardProps) {
   };
 
   const cancelEdit = () => {
+    selectionEpochRef.current += 1;
+    setValidating(false);
     setEditing(false);
     setPendingAvatar(null);
     setRemoveAvatar(false);
@@ -76,16 +83,24 @@ export function PassportCard({ profile, error, onSave }: PassportCardProps) {
     // 允许重复选择同一个文件也能触发 change。
     event.target.value = '';
     if (!file) return;
+    const epoch = ++selectionEpochRef.current;
+    setValidating(true);
     // 选中即校验格式与体积（不解码），问题文件在保存前就被拦下。
+    // 校验期间禁用保存，避免「校验未完成就点保存」把头像静默丢掉。
     void readAvatarSource(file)
       .then(() => {
+        if (epoch !== selectionEpochRef.current) return;
         setPendingAvatar(file);
         setRemoveAvatar(false);
         setSaveError(null);
       })
       .catch((caught: unknown) => {
+        if (epoch !== selectionEpochRef.current) return;
         setPendingAvatar(null);
         setSaveError(readableError(caught, '头像文件无效，请重新选择。'));
+      })
+      .finally(() => {
+        if (epoch === selectionEpochRef.current) setValidating(false);
       });
   };
 
@@ -176,6 +191,8 @@ export function PassportCard({ profile, error, onSave }: PassportCardProps) {
                     type="button"
                     className={styles.ghostButton}
                     onClick={() => {
+                      selectionEpochRef.current += 1;
+                      setValidating(false);
                       setPendingAvatar(null);
                       setRemoveAvatar(true);
                     }}
@@ -228,7 +245,7 @@ export function PassportCard({ profile, error, onSave }: PassportCardProps) {
             ) : null}
 
             <div className={styles.formActions}>
-              <button type="submit" className={styles.primaryButton} disabled={saving}>
+              <button type="submit" className={styles.primaryButton} disabled={saving || validating}>
                 {saving ? '正在保存…' : '保存档案'}
               </button>
               <button type="button" className={styles.ghostButton} onClick={cancelEdit} disabled={saving}>
