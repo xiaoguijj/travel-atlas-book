@@ -85,3 +85,12 @@ export function seedPlan(overrides: Partial<TravelPlan> = {}): TravelPlan {
     ...overrides,
   };
 }
+
+/** 直接写入损坏的个人档案字节，模拟 localStorage 里的脏数据。 */
+export async function seedProfileRaw(page: Page, raw: string): Promise<void> {
+  await page.goto('/#/section/inspiration', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(
+    (value) => window.localStorage.setItem('travel-atlas-book:profile:v1', value),
+    raw,
+  );
+}

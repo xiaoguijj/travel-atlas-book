@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { seedBook, seedBooks } from './book-helpers';
-import { seedPlan, seedStamp, seedStore, seedWish } from './archive-helpers';
+import type { TravelBook } from '../../src/data/contracts';
+import { readBook, seedBook, seedBooks } from './book-helpers';
+import { seedPlan, seedProfileRaw, seedStamp, seedStore, seedWish } from './archive-helpers';
 
 /**
  * 我的旅行档案（V1-12）E2E：验证档案页与邮票、手账、愿望、行程、成就的真实联动。
@@ -229,6 +230,39 @@ test.describe('我的旅行档案 · 业务联动', () => {
 
     await expect(page.getByText('关联的行程已被删除')).toBeVisible();
     await expect(page.getByText('我的旅行档案')).toBeVisible();
+  });
+
+  test('损坏的 Journal 正文不崩溃档案页，仍按已有内容计数', async ({ page }) => {
+    // journal-safety 同款损坏样本：doc.content 混入 null，且不修复性改写原始存档。
+    const damaged = {
+      doc: { type: 'doc', content: [null] },
+    } as unknown as NonNullable<TravelBook['journal']>;
+    await seedBooks(page, [seedBook('book-broken', '南京 · 待恢复手账', 'nanjing', { journal: damaged })]);
+    await seedStore(page, 'stamps', [seedStamp('nanjing')]);
+    await page.goto(ACCOUNT_URL);
+
+    await expect(page.getByRole('heading', { name: '我的旅行档案' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /手账总数/ })).toContainText('1');
+    await expect(page.getByRole('button', { name: /手账总数/ })).toContainText('横线 1');
+    const card = page.getByRole('listitem').filter({ hasText: '南京 · 待恢复手账' });
+    await expect(card.getByText('横线 已有内容')).toBeVisible();
+    // 原始存档保持原样，没有被"修复"或清空
+    await expect
+      .poll(async () => (await readBook(page, 'book-broken'))?.journal)
+      .toEqual(damaged);
+  });
+
+  test('损坏的个人档案字节不影响邮票与手账等其他业务数据加载', async ({ page }) => {
+    await seedProfileRaw(page, '{not json');
+    await seedStore(page, 'stamps', [seedStamp('nanjing')]);
+    await seedBooks(page, [seedBook('book-healthy', '南京 · 正常手账', 'nanjing')]);
+    await page.goto(ACCOUNT_URL);
+
+    // 护照回退默认档案，页面其余部分照常
+    await expect(page.getByText('旅途记录者')).toBeVisible();
+    await expect(page.getByText('已收藏 1 / 6 座城市')).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: '南京 · 正常手账' })).toBeVisible();
+    await expect(page.getByText('已解锁 2 / 6 枚勋章')).toBeVisible();
   });
 
   test('邮票与手账入口跳转到现有业务页面', async ({ page }) => {

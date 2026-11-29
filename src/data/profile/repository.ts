@@ -38,18 +38,20 @@ export interface ProfileRepositoryOptions {
 }
 
 export interface ProfileRepository {
-  /** 读取本机档案；从未保存过或记录损坏时返回默认档案（不写入存储）。 */
+  /** 读取本机档案；从未保存过时首次读取即固化默认档案（身份稳定），记录损坏或存储异常时返回默认档案、不覆盖原始字节。 */
   loadProfile(): Promise<TravelerProfile>;
   /** 校验并保存资料修改；返回保存后的完整档案。 */
   saveProfile(draft: ProfileDraft): Promise<TravelerProfile>;
 }
 
 function defaultProfileStorage(): ProfileStorage {
-  const storage = globalThis.localStorage;
-  if (!storage) {
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) throw new Error('localStorage unavailable');
+    return storage;
+  } catch {
     throw new DataError('STORAGE_WRITE_FAILED', '当前浏览器不支持本地存储');
   }
-  return storage;
 }
 
 function createTravelerNo(): string {
@@ -85,28 +87,42 @@ function dataUrlBytes(dataUrl: string): number {
   return Math.floor((base64.length * 3) / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0);
 }
 
-/** 宽松解析：只接受当前版本且字段齐全的记录，其余一律当作"还没有档案"。 */
+function isIsoDateTime(value: unknown): value is string {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value));
+}
+
+function isValidStoredAvatar(value: unknown): value is TravelerAvatar {
+  if (!value || typeof value !== 'object') return false;
+  const avatar = value as Partial<TravelerAvatar>;
+  return (
+    typeof avatar.dataUrl === 'string' &&
+    typeof avatar.mime === 'string' &&
+    typeof avatar.width === 'number' &&
+    Number.isFinite(avatar.width) &&
+    typeof avatar.height === 'number' &&
+    Number.isFinite(avatar.height) &&
+    typeof avatar.size === 'number' &&
+    Number.isFinite(avatar.size)
+  );
+}
+
+/** 宽松解析：只接受当前版本、字段齐全且时间合法的记录，其余一律当作「还没有档案」，绝不改写原始字节。 */
 function parseStoredProfile(raw: string | null, fallback: TravelerProfile): TravelerProfile {
   if (!raw) return fallback;
   try {
-    const record = JSON.parse(raw) as Partial<TravelerProfile>;
+    const record = JSON.parse(raw) as Partial<TravelerProfile> | null;
+    if (!record || typeof record !== 'object') return fallback;
     if (
       record.schemaVersion !== PROFILE_SCHEMA_VERSION ||
       typeof record.nickname !== 'string' ||
       typeof record.signature !== 'string' ||
       typeof record.travelerNo !== 'string' ||
-      typeof record.createdAt !== 'string' ||
-      typeof record.updatedAt !== 'string'
+      !isIsoDateTime(record.createdAt) ||
+      !isIsoDateTime(record.updatedAt)
     ) {
       return fallback;
     }
-    const avatar = record.avatar;
-    if (
-      avatar !== undefined &&
-      (!avatar ||
-        typeof (avatar as TravelerAvatar).dataUrl !== 'string' ||
-        typeof (avatar as TravelerAvatar).mime !== 'string')
-    ) {
+    if (record.avatar !== undefined && !isValidStoredAvatar(record.avatar)) {
       return fallback;
     }
     return record as TravelerProfile;
@@ -151,7 +167,25 @@ export function createProfileRepository(
 
   return {
     async loadProfile() {
-      return parseStoredProfile(storage.getItem(PROFILE_STORAGE_KEY), freshProfile());
+      // 读取可能抛同步异常（隐私模式等）：返回临时默认档案，绝不把护照异常扩散到其他业务数据。
+      let raw: string | null = null;
+      try {
+        raw = storage.getItem(PROFILE_STORAGE_KEY);
+      } catch {
+        return freshProfile();
+      }
+      if (raw === null) {
+        // 从未保存过：首次读取即固化默认档案，保证保存前多次刷新时
+        // 旅行者编号与建档时间保持一致。
+        const fresh = freshProfile();
+        try {
+          storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(fresh));
+        } catch {
+          // 固化失败（配额、隐私模式）只影响身份稳定性，页面仍可正常使用。
+        }
+        return fresh;
+      }
+      return parseStoredProfile(raw, freshProfile());
     },
 
     async saveProfile(draft) {

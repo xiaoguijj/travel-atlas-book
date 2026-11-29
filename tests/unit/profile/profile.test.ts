@@ -38,14 +38,17 @@ describe('traveler profile repository', () => {
     repository = createProfileRepository(storage, { avatarProcessor: { process: async () => fakeAvatar() } });
   });
 
-  it('returns the default profile when nothing is stored', async () => {
+  it('returns the default profile and pins its identity on the first read', async () => {
     const profile = await repository.loadProfile();
     expect(profile.nickname).toBe('旅途记录者');
     expect(profile.signature).toBe('');
     expect(profile.avatar).toBeUndefined();
     expect(profile.travelerNo).toMatch(/^TAB-[0-9A-Z]{8}$/);
-    // 只读默认档案，不写存储
-    expect(storage.data.has(PROFILE_STORAGE_KEY)).toBe(false);
+    // 首次读取即固化默认档案：刷新（新实例读取）后编号与建档时间不再漂移
+    expect(storage.data.has(PROFILE_STORAGE_KEY)).toBe(true);
+    const reloaded = await createProfileRepository(storage).loadProfile();
+    expect(reloaded.travelerNo).toBe(profile.travelerNo);
+    expect(reloaded.createdAt).toBe(profile.createdAt);
   });
 
   it('persists nickname and signature and reloads them like a fresh browser session', async () => {
@@ -170,8 +173,68 @@ describe('traveler profile repository', () => {
   it('falls back to the default profile when stored JSON is corrupt or from another version', async () => {
     storage.setItem(PROFILE_STORAGE_KEY, '{not json');
     expect((await repository.loadProfile()).nickname).toBe('旅途记录者');
+    // 损坏的原始字节保持原样，读取回退不覆盖用户存档
+    expect(storage.data.get(PROFILE_STORAGE_KEY)).toBe('{not json');
+
+    storage.setItem(PROFILE_STORAGE_KEY, 'null');
+    expect((await repository.loadProfile()).nickname).toBe('旅途记录者');
+    expect(storage.data.get(PROFILE_STORAGE_KEY)).toBe('null');
 
     storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ schemaVersion: 99, nickname: '未来版本' }));
     expect((await repository.loadProfile()).nickname).toBe('旅途记录者');
+  });
+
+  it('falls back to the default profile when stored timestamps are not valid dates', async () => {
+    const invalidDate = {
+      schemaVersion: 1,
+      nickname: '坏日期',
+      signature: '',
+      travelerNo: 'TAB-00000000',
+      createdAt: '昨天',
+      updatedAt: '2026-11-22T00:00:00.000Z',
+    };
+    storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(invalidDate));
+    expect((await repository.loadProfile()).nickname).toBe('旅途记录者');
+    expect(storage.data.get(PROFILE_STORAGE_KEY)).toBe(JSON.stringify(invalidDate));
+  });
+
+  it('falls back to the default profile when the stored avatar lacks valid dimensions', async () => {
+    const brokenAvatar = {
+      schemaVersion: 1,
+      nickname: '坏头像',
+      signature: '',
+      travelerNo: 'TAB-00000000',
+      createdAt: '2026-11-22T00:00:00.000Z',
+      updatedAt: '2026-11-22T00:00:00.000Z',
+      avatar: { dataUrl: 'data:image/png;base64,xx', mime: 'image/png' },
+    };
+    storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(brokenAvatar));
+    expect((await repository.loadProfile()).nickname).toBe('旅途记录者');
+  });
+
+  it('keeps loading the default profile when storage reads throw synchronously', async () => {
+    const brokenStorage: ProfileStorage = {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+      setItem: () => {
+        throw new Error('SecurityError');
+      },
+    };
+    const profile = await createProfileRepository(brokenStorage).loadProfile();
+    expect(profile.nickname).toBe('旅途记录者');
+    expect(profile.travelerNo).toMatch(/^TAB-[0-9A-Z]{8}$/);
+  });
+
+  it('still returns the default profile when the first identity pin cannot be written', async () => {
+    const readonlyStorage: ProfileStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('quota');
+      },
+    };
+    const profile = await createProfileRepository(readonlyStorage).loadProfile();
+    expect(profile.nickname).toBe('旅途记录者');
+    expect(profile.travelerNo).toMatch(/^TAB-[0-9A-Z]{8}$/);
   });
 });

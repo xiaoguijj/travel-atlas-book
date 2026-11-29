@@ -19,24 +19,36 @@ import {
  * - 已收藏城市 = 静态邮票目录里能在收藏表中找到记录的六城数量。
  */
 
+/** 统计专用节点形状：正文可能来自任意旧版本或损坏存档，字段全部按 unknown 处理。 */
+interface RawJournalNode {
+  text?: unknown;
+  type?: unknown;
+  content?: unknown;
+}
+
 /** 只有空段落、没有文字也没有媒体块，才算「还没动笔」。与 journalDoc.isJournalBlank 同口径。 */
 export function isJournalContentBlank(content: JournalContent | undefined): boolean {
   if (!content) return true;
   const doc = content.doc;
-  if (!doc || doc.type !== 'doc' || !Array.isArray(doc.content)) return false;
+  if (!doc || typeof doc !== 'object' || doc.type !== 'doc' || !Array.isArray(doc.content)) return false;
+  // 顶层出现 null / 非对象等损坏节点时不再深入遍历，直接把整篇当作「有内容」：
+  // 既不崩溃，也不把损坏的正文误标成「还没动笔」；原始存档保持原样。
+  if (doc.content.some((node) => !node || typeof node !== 'object')) return false;
   return countText(doc) === 0 && !hasMedia(doc);
 }
 
-function countText(node: { text?: string; content?: unknown[] }): number {
+function countText(node: RawJournalNode | null | undefined): number {
+  if (!node || typeof node !== 'object') return 0;
   if (typeof node.text === 'string') return node.text.trim().length;
   const children = Array.isArray(node.content) ? node.content : [];
-  return children.reduce((sum: number, child) => sum + countText(child as typeof node), 0);
+  return children.reduce<number>((sum, child) => sum + countText(child as RawJournalNode), 0);
 }
 
-function hasMedia(node: { type?: string; content?: unknown[] }): boolean {
+function hasMedia(node: RawJournalNode | null | undefined): boolean {
+  if (!node || typeof node !== 'object') return false;
   if (node.type === 'atlasMedia') return true;
   const children = Array.isArray(node.content) ? node.content : [];
-  return children.some((child) => hasMedia(child as typeof node));
+  return children.some((child) => hasMedia(child as RawJournalNode));
 }
 
 /** 拼贴画布没有任何元素就算空；历史宽度（1200/1800）的旧档只要贴了东西就算创作。 */

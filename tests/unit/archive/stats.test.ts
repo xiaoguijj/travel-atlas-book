@@ -98,6 +98,41 @@ describe('journal / collage blank checks', () => {
     expect(isJournalContentBlank({ doc: { type: 'doc', content: [{ type: 'paragraph' }] } })).toBe(true);
     expect(isJournalContentBlank(createJournal())).toBe(false);
   });
+
+  it('treats a damaged journal with null nodes as content instead of crashing', () => {
+    // journal-safety 同款损坏样本：doc.content 里混入 null，统计必须不抛异常。
+    const damaged = { doc: { type: 'doc', content: [null] } } as unknown as Parameters<typeof isJournalContentBlank>[0];
+    expect(isJournalContentBlank(damaged)).toBe(false);
+    const stats = computeArchiveStats({ ...emptyInput, books: [book({ journal: damaged })] });
+    expect(stats.bookCount).toBe(1);
+    expect(stats.journalCount).toBe(1);
+  });
+
+  it('skips damaged children deep inside paragraphs without throwing', () => {
+    const damaged = {
+      doc: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [null, '不是节点的字符串', { type: 'text', text: '仍然可读' }] },
+        ],
+      },
+    } as unknown as Parameters<typeof isJournalContentBlank>[0];
+    expect(isJournalContentBlank(damaged)).toBe(false);
+  });
+
+  it('keeps a paragraph with only damaged children from crashing the count', () => {
+    const damaged = {
+      doc: { type: 'doc', content: [{ type: 'paragraph', content: [null] }] },
+    } as unknown as Parameters<typeof isJournalContentBlank>[0];
+    expect(isJournalContentBlank(damaged)).toBe(true);
+  });
+
+  it('ignores media-free malformed wrappers without throwing', () => {
+    const damaged = {
+      doc: { type: 'doc', content: [{ type: 'unknownBlock', content: 42 }] },
+    } as unknown as Parameters<typeof isJournalContentBlank>[0];
+    expect(isJournalContentBlank(damaged)).toBe(true);
+  });
 });
 
 describe('achievements', () => {
