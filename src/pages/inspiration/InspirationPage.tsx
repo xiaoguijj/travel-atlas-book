@@ -54,7 +54,11 @@ export function InspirationPage() {
   const toggleFavorite = (workId: string) => {
     const result = toggle(workId);
     setFavoriteError(result.ok ? null : result.error);
+    return result;
   };
+
+  /** 详情弹窗自己展示收藏失败提示，不再往背景页的筛选区写错误。 */
+  const toggleFavoriteInDetail = (workId: string) => toggle(workId);
 
   const clearFilters = () => {
     setCity('all');
@@ -118,7 +122,7 @@ export function InspirationPage() {
         <WorkDetail
           work={selectedWork}
           favorite={isFavorite(selectedWork.id)}
-          onToggleFavorite={() => toggleFavorite(selectedWork.id)}
+          onToggleFavorite={() => toggleFavoriteInDetail(selectedWork.id)}
           onClose={() => setSelectedWorkId(null)}
         />
       ) : null}

@@ -28,14 +28,7 @@ export interface InspirationFavoritesStore {
   toggle(workId: string): ToggleFavoriteResult;
 }
 
-function readFavoriteIds(storage: FavoritesStorageLike | null): string[] {
-  if (!storage) return [];
-  let raw: string | null;
-  try {
-    raw = storage.getItem(INSPIRATION_FAVORITES_STORAGE_KEY);
-  } catch {
-    return [];
-  }
+function sanitizeRawFavoriteIds(raw: string | null): string[] {
   if (!raw) return [];
   let parsed: unknown;
   try {
@@ -46,6 +39,23 @@ function readFavoriteIds(storage: FavoritesStorageLike | null): string[] {
   if (!Array.isArray(parsed)) return [];
   const unique = new Set(parsed.filter((entry): entry is string => typeof entry === 'string'));
   return [...unique].filter((workId) => getInspirationWork(workId) !== undefined);
+}
+
+type ReadFavoriteResult = { ok: boolean; ids: string[] };
+
+/**
+ * 读取异常单独标记（ok: false）：toggle 必须停手并报错，
+ * 绝不能拿内存快照覆盖读不到的既有收藏。
+ */
+function readFavoriteIds(storage: FavoritesStorageLike | null): ReadFavoriteResult {
+  if (!storage) return { ok: true, ids: [] };
+  let raw: string | null;
+  try {
+    raw = storage.getItem(INSPIRATION_FAVORITES_STORAGE_KEY);
+  } catch {
+    return { ok: false, ids: [] };
+  }
+  return { ok: true, ids: sanitizeRawFavoriteIds(raw) };
 }
 
 function writeFavoriteIds(
@@ -63,11 +73,33 @@ function writeFavoriteIds(
   }
 }
 
+function sameIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const entry of a) {
+    if (!b.has(entry)) return false;
+  }
+  return true;
+}
+
+/**
+ * sync（可选）：注册跨标签页的存储写入通知。浏览器不会给发起写入的
+ * 标签页发 storage 事件，所以本仓储的每个标签页都只靠 sync 接收别人的
+ * 写入，并在自己每次写入前重新读一遍存储再合并，避免拿旧快照覆盖
+ * 其他标签页刚写入的收藏。
+ */
 export function createInspirationFavoritesStore(
   storage: FavoritesStorageLike | null,
+  sync?: (onExternalWrite: (raw: string | null) => void) => () => void,
 ): InspirationFavoritesStore {
-  let ids = new Set(readFavoriteIds(storage));
+  let ids = new Set(readFavoriteIds(storage).ids);
   const listeners = new Set<() => void>();
+
+  sync?.((raw) => {
+    const next = new Set(sanitizeRawFavoriteIds(raw));
+    if (sameIds(ids, next)) return;
+    ids = next;
+    for (const listener of listeners) listener();
+  });
 
   return {
     getSnapshot() {
@@ -86,7 +118,11 @@ export function createInspirationFavoritesStore(
       if (!getInspirationWork(workId)) {
         return { ok: false, error: '这份作品已不在灵感目录中' };
       }
-      const next = new Set(ids);
+      const fresh = readFavoriteIds(storage);
+      if (!fresh.ok) {
+        return { ok: false, error: '读不到这台设备的收藏记录，为避免覆盖已有收藏，本次操作没有写入' };
+      }
+      const next = new Set(fresh.ids);
       const favorite = !next.has(workId);
       if (favorite) next.add(workId);
       else next.delete(workId);
@@ -108,4 +144,15 @@ function defaultFavoritesStorage(): FavoritesStorageLike | null {
   }
 }
 
-export const inspirationFavorites = createInspirationFavoritesStore(defaultFavoritesStorage());
+export const inspirationFavorites = createInspirationFavoritesStore(
+  defaultFavoritesStorage(),
+  (onExternalWrite) => {
+    if (typeof window === 'undefined') return () => {};
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== INSPIRATION_FAVORITES_STORAGE_KEY) return;
+      onExternalWrite(event.newValue);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  },
+);

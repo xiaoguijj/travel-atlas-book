@@ -227,3 +227,72 @@ test('规划同城旅行进入对应计划页，且不会自动创建行程', as
   await expect(page.getByRole('heading', { name: '西安的计划页' })).toBeVisible();
   expect(await countRecords(page, 'plans')).toBe(0);
 });
+
+test('双标签页收藏互相同步，取消收藏与刷新恢复都不丢数据', async ({ page, context }) => {
+  await page.goto('/#/section/inspiration');
+  const pageB = await context.newPage();
+  await pageB.goto('/#/section/inspiration');
+
+  await card(page, 'beijing-journal').getByRole('button', { name: /收藏《胡同里的慢时光》/ }).click();
+  await expect(
+    card(pageB, 'beijing-journal').getByRole('button', { name: /取消收藏《胡同里的慢时光》/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  await card(pageB, 'shanghai-collage').getByRole('button', { name: /收藏《摩登上海》/ }).click();
+  await expect(
+    card(page, 'shanghai-collage').getByRole('button', { name: /取消收藏《摩登上海》/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    card(page, 'beijing-journal').getByRole('button', { name: /取消收藏《胡同里的慢时光》/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  await card(page, 'beijing-journal').getByRole('button', { name: /取消收藏《胡同里的慢时光》/ }).click();
+  await expect(
+    card(pageB, 'beijing-journal').getByRole('button', { name: /收藏《胡同里的慢时光》/ }),
+  ).toHaveAttribute('aria-pressed', 'false');
+
+  await pageB.reload();
+  await expect(
+    card(pageB, 'shanghai-collage').getByRole('button', { name: /取消收藏《摩登上海》/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    card(pageB, 'beijing-journal').getByRole('button', { name: /收藏《胡同里的慢时光》/ }),
+  ).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('详情弹窗内收藏失败提示显示在弹窗里，收藏状态不变', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'travel-atlas-book.inspiration.favorites.v1') {
+        throw new DOMException('quota exceeded', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+  });
+  await page.goto('/#/section/inspiration');
+  await page.getByRole('button', { name: '查看创作示例：京韵印象' }).click();
+  const dialog = page.getByRole('dialog', { name: '京韵印象' });
+  await dialog.getByRole('button', { name: '收藏这份灵感' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('收藏没能写进这台设备');
+  await expect(dialog.getByRole('button', { name: '收藏这份灵感' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('[role="alert"]')).toHaveCount(1);
+});
+
+test('详情弹窗内切换收藏不抢焦点，关闭后焦点还给打开它的卡片按钮', async ({ page }) => {
+  await page.goto('/#/section/inspiration');
+  const opener = page.getByRole('button', { name: '查看创作示例：漫步海派街头' });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: '漫步海派街头' });
+  await dialog.getByRole('button', { name: '收藏这份灵感' }).click();
+  await expect(dialog.getByRole('button', { name: '已收藏 · 点击取消' })).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''))
+    .toContain('已收藏');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? ''))
+    .toBe('查看创作示例：漫步海派街头');
+});

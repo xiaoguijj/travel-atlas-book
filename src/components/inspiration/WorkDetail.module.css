@@ -183,6 +183,34 @@
   color: var(--tab-sage);
 }
 
+.favoriteError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgb(169 108 80 / 0.55);
+  border-radius: 3px;
+  background: rgb(169 108 80 / 0.08);
+  font-family: var(--tab-font-ui);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--tab-terracotta-deep);
+}
+
+.favoriteError button {
+  flex: none;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

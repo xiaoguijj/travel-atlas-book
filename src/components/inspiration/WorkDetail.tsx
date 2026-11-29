@@ -1,16 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { planCityPath } from '../../config/planRoutes';
 import { stampBookPath } from '../../config/routes';
 import { getCityById } from '../../data/cities';
-import { INSPIRATION_MODE_LABELS, type InspirationWork } from '../../data/inspiration';
+import {
+  INSPIRATION_MODE_LABELS,
+  type InspirationWork,
+  type ToggleFavoriteResult,
+} from '../../data/inspiration';
 import { WorkArtwork } from './WorkArtwork';
 import styles from './WorkDetail.module.css';
 
 export interface WorkDetailProps {
   work: InspirationWork;
   favorite: boolean;
-  onToggleFavorite(): void;
+  onToggleFavorite(): ToggleFavoriteResult;
   onClose(): void;
 }
 
@@ -20,11 +24,18 @@ const TITLE_ID = 'inspiration-work-detail-title';
  * 复古风格作品详情弹窗：完整展示作品图片（不裁切），
  * 支持关闭按钮、ESC、遮罩点击关闭；打开时锁定背景滚动并管理焦点，
  * 关闭后把焦点还给触发元素，页面原有的筛选与浏览位置不受影响。
+ * 收藏失败的错误提示显示在弹窗内，收藏状态保持原样。
  */
 export function WorkDetail({ work, favorite, onToggleFavorite, onClose }: WorkDetailProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
   const city = getCityById(work.cityId);
+
+  // onClose 由页面内联创建、每次渲染都会换引用；焦点管理只挂载一次，
+  // 通过 ref 读最新回调，收藏状态变化引起的重渲染不会重新初始化焦点。
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -33,7 +44,7 @@ export function WorkDetail({ work, favorite, onToggleFavorite, onClose }: WorkDe
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -65,7 +76,12 @@ export function WorkDetail({ work, favorite, onToggleFavorite, onClose }: WorkDe
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, []);
+
+  const handleToggleFavorite = () => {
+    const result = onToggleFavorite();
+    setFavoriteError(result.ok ? null : result.error);
+  };
 
   return (
     <div className={styles.backdrop} onMouseDown={onClose}>
@@ -109,12 +125,21 @@ export function WorkDetail({ work, favorite, onToggleFavorite, onClose }: WorkDe
               </ul>
             </div>
 
+            {favoriteError ? (
+              <p className={styles.favoriteError} role="alert">
+                <span>{favoriteError}</span>
+                <button type="button" onClick={() => setFavoriteError(null)} aria-label="关闭收藏提示">
+                  ✕
+                </button>
+              </p>
+            ) : null}
+
             <div className={styles.actions}>
               <button
                 type="button"
                 className={favorite ? `${styles.favorite} ${styles.favoriteOn}` : styles.favorite}
                 aria-pressed={favorite}
-                onClick={onToggleFavorite}
+                onClick={handleToggleFavorite}
               >
                 <svg className={styles.heart} viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 20.2 4.6 13a5 5 0 0 1 7-7.1L12 6.4l.4-.5a5 5 0 0 1 7 7.1Z" />
